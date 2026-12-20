@@ -1495,6 +1495,9 @@ export const TurnActionsCopyOnly = createContext(false);
  */
 export const BubbleReplies = createContext(false);
 
+/** On in a project orchestrator's bubbles chat: the subagents it starts show only in the Subagents panel. */
+export const HideSubagentLaunches = createContext(false);
+
 
 /** The reply the "New messages" line sits above: the first that arrived while the reader was away. */
 export const FirstNewMessage = createContext<string | undefined>(undefined);

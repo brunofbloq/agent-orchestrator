@@ -170,8 +170,16 @@ func (o *Outcomes) ComposeWake(ctx context.Context, in reportsvc.WakeInput) (rep
 		return reportsvc.Wake{Key: key, Text: b.String(), Input: in}, true
 	}
 	b.WriteString("\n\nStatus:\n" + o.status(ctx, in.ProjectID))
-	b.WriteString("\n\nWhat you write after your last command reaches the user in your chat. When you need something from them, end it with the question, which also notifies them. Start it with " + DigestMarker + " to put it in their digest instead, or end with no text if nothing here needs them.")
+	b.WriteString("\n\nWhat you write after your last command reaches the user in your chat. Keep it under 25 words, or 40 when they must choose between options, and don't retell the reports: say what is ready or what you need, with a link. Only an answer or a list they asked for can be longer. When you need something from them, end it with the question, which also notifies them. Start it with " + DigestMarker + " to put it in their digest instead, or end with no text if nothing here needs them.")
 	return reportsvc.Wake{Key: key, Text: b.String(), Input: in}, true
+}
+
+// SubagentNote keeps the orchestrator quiet about partial results and short about finished ones.
+func (o *Outcomes) SubagentNote(ctx context.Context) string {
+	if !o.v2(ctx) {
+		return ""
+	}
+	return "The user doesn't see this message or your subagents. If other parts of this work are still running, end with no text. Otherwise give them the answer itself, as short as what they asked for allows, without saying how it was found."
 }
 
 func (o *Outcomes) why(in reportsvc.WakeInput) string {
