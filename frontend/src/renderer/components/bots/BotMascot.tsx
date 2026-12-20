@@ -1,6 +1,5 @@
-import { BOT_PIXEL_FILLS } from "../../lib/bot-characters";
+import type { CSSProperties } from "react";
 import { type BotCharacter, botColorVar, parseBotLook } from "../../lib/bot-palette";
-import { mascotRuns } from "../../lib/bot-poses";
 import { useMascotPose } from "./useMascotPose";
 import { cn } from "../../lib/utils";
 
@@ -24,15 +23,18 @@ export interface BotMascotProps {
 	size?: BotMascotSize;
 	sidebar?: boolean;
 	working?: boolean;
-	blinking?: boolean;
+	/** In a row or cell that picks it: it hops when that is hovered and plays its instrument when picked. */
+	choice?: boolean;
+	/** A large preview that, left alone, does one thing, stands by, then does another. */
+	lively?: boolean;
 	className?: string;
 	/** An accessible name. Without one the mascot is decorative. */
 	label?: string;
 }
 
 /**
- * A bot's face: one of the band, pixel art in the bot's colour. The body's light
- * and dark edges are mixed from that colour, so every palette entry shades alike.
+ * A bot's face: one of the band, a block on springs in the bot's colour. The body's
+ * top, side and feet are mixed from that colour, so every palette entry shades alike.
  * Shared by every bot surface (chat header, panel, onboarding, sidebar, board),
  * so a bot looks the same everywhere.
  */
@@ -42,7 +44,8 @@ export function BotMascot({
 	baton = true,
 	sidebar = false,
 	working = false,
-	blinking = false,
+	choice = false,
+	lively = false,
 	size = "md",
 	className,
 	label,
@@ -50,39 +53,25 @@ export function BotMascot({
 	const look = parseBotLook(color);
 	const who = character ?? look.character;
 	const base = botColorVar(color);
-	const fills: Record<string, string> = {
-		...BOT_PIXEL_FILLS,
-		B: base,
-		C: `color-mix(in oklch, ${base} 83%, black)`,
-		H: `color-mix(in oklch, ${base} 65%, white)`,
-		D: `color-mix(in oklch, ${base} 68%, black)`,
-	};
-	const { ref, pose } = useMascotPose(sidebar, size !== "xs" && size !== "sm", working, blinking);
-	const runs = mascotRuns(who, baton, pose);
+	const shades = {
+		"--B": base,
+		"--C": `color-mix(in oklch, ${base} 78%, black)`,
+		"--D": `color-mix(in oklch, ${base} 62%, black)`,
+		"--T": `color-mix(in oklch, ${base} 84%, white)`,
+	} as CSSProperties;
+	const ref = useMascotPose(who, baton, sidebar ? "sidebar" : choice ? "choice" : undefined, size !== "xs" && size !== "sm", working, lively);
 	return (
 		<svg
 			ref={ref}
-			viewBox="0 1 20 17"
-			shapeRendering="crispEdges"
-			className={cn("inline-block shrink-0", SIZE_CLASS[size], className)}
+			viewBox="4 4 92 92"
+			className={cn("inline-block shrink-0 overflow-visible", SIZE_CLASS[size], className)}
+			style={shades}
 			role={label ? "img" : undefined}
 			aria-label={label}
 			aria-hidden={label ? undefined : true}
 			data-bot-color={look.color}
 			data-bot-character={who}
 			focusable="false"
-		>
-			{runs.map((pixel) => (
-				<rect
-					key={`${pixel.x}-${pixel.y}`}
-					x={pixel.x}
-					y={pixel.y}
-					width={pixel.width + 0.02}
-					height={1.02}
-					style={{ fill: fills[pixel.fill] }}
-					data-part={pixel.fill === "B" ? "body" : undefined}
-				/>
-			))}
-		</svg>
+		/>
 	);
 }
