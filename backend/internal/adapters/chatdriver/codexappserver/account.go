@@ -14,6 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	codexagent "github.com/aoagents/agent-orchestrator/backend/internal/adapters/agent/codex"
 	"github.com/aoagents/agent-orchestrator/backend/internal/adapters/chatdriver/codexappserver/codexproto"
 	"github.com/aoagents/agent-orchestrator/backend/internal/domain"
 	"github.com/aoagents/agent-orchestrator/backend/internal/errors"
@@ -80,6 +81,13 @@ func (f *AccountFactory) Open(ctx context.Context, account ports.CodexAccountCon
 			return nil, errors.New("managed Codex account home is unavailable")
 		}
 	}
+	env := map[string]string{"CODEX_HOME": account.Home}
+	if account.Managed || account.PrivateSQLite {
+		if err := codexagent.CheckAccountSQLiteDir(account.Home); err != nil {
+			return nil, err
+		}
+		env["CODEX_SQLITE_HOME"] = filepath.Join(account.Home, codexagent.AccountSQLiteDir)
+	}
 	bin, err := f.resolve(ctx)
 	if err != nil {
 		return nil, errors.Errorf("resolve Codex binary: %w", err)
@@ -87,10 +95,6 @@ func (f *AccountFactory) Open(ctx context.Context, account ports.CodexAccountCon
 	args := []string{"app-server"}
 	if account.Managed {
 		args = []string{"-c", `cli_auth_credentials_store="file"`, "app-server"}
-	}
-	env := map[string]string{"CODEX_HOME": account.Home}
-	if account.SQLiteHome != "" {
-		env["CODEX_SQLITE_HOME"] = account.SQLiteHome
 	}
 	proc, err := f.spawn(ctx, bin, account.Home, envSlice(env), args)
 	if err != nil {
